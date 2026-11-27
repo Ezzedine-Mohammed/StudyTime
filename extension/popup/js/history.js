@@ -57,6 +57,7 @@ function showHistoryList() {
 
 export function displaySummaryData(session) {
   summaryStatus.textContent = session.status;
+  summaryStatus.classList.toggle("is-early", session.status !== "Completed");
   summaryTitle.textContent = session.title;
   summaryDate.textContent = formatDate(session.end);
   summaryStudyTime.textContent = formatStudyTime(session);

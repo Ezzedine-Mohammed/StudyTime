@@ -769,6 +769,11 @@ body {
     background-color: var(--mint);
 }
 
+.summary-status.is-early {
+    color: var(--amber);
+    background-color: var(--amber-soft);
+}
+
 .summary-session-title {
     margin-bottom: 6px;
     font-size: 24px;
@@ -1263,4 +1268,4 @@ body {
         transition-duration: 0.01ms !important;
         scroll-behavior: auto !important;
     }
-}
+}
