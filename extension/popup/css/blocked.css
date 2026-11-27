@@ -1,0 +1,129 @@
+@font-face {
+    font-family: Inter;
+    src: url("../../assets/fonts/Inter-Variable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    --brand: #176B57;
+    --mint: #EAF5EE;
+    --ink: #22352D;
+    --muted: #66756E;
+    --surface: #fff;
+    --canvas: #F4F6F4;
+    --border-color: #DBE3DF;
+    --radius: 12px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    min-height: 100vh;
+    padding: 24px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: Inter, Arial, sans-serif;
+    font-size: 16px;
+    background-color: var(--canvas);
+}
+
+:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+}
+
+.card {
+    width: 100%;
+    max-width: 460px;
+    padding: 40px 32px;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    text-align: center;
+    background-color: var(--surface);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 8%);
+}
+
+.logo {
+    width: 150px;
+    height: 42px;
+}
+
+.title {
+    font-size: 26px;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.domain {
+    margin-top: 6px;
+    font-size: 14px;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.text {
+    font-size: 16px;
+    color: var(--muted);
+}
+
+.session-box {
+    width: 100%;
+    padding: 16px;
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background-color: var(--mint);
+}
+
+.session-label {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.session-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.remaining {
+    font-size: 14px;
+    color: var(--brand);
+}
+
+.actions {
+    display: flex;
+    gap: 12px;
+}
+
+.btn {
+    min-width: 140px;
+    padding: 12px 20px;
+    border: none;
+    border-radius: var(--radius);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn-primary {
+    color: var(--surface);
+    background-color: var(--brand);
+}

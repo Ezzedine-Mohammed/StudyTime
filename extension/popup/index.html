@@ -4,383 +4,429 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StudyTime</title>
-    <!-- font awesome -->
     <link rel="stylesheet" href="css/all.min.css" />
-    <!-- css file -->
     <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
-    <header>
-      <div class="logo">
-        <img src="../assets/logo/header-logo.svg" alt="StudyTime" />
-      </div>
+    <header class="header">
+      <img
+        class="logo"
+        src="../assets/logo/header-logo.svg"
+        alt="StudyTime"
+        width="120"
+        height="34"
+      />
       <button
-        class="settings-btn tab"
-        title="settings"
+        type="button"
+        class="tab settings-btn"
         data-view="settings"
-        aria-label="open-settings"
+        aria-label="Settings"
+        title="Settings"
       >
         <span class="mask-icon icon-settings" aria-hidden="true"></span>
       </button>
     </header>
-    <nav>
-      <ul>
-        <li>
+
+    <nav class="nav" aria-label="Main">
+      <ul class="tab-list" role="tablist">
+        <li role="presentation">
           <button
             type="button"
             class="tab active"
-            data-view="session"
             id="session-tab"
+            role="tab"
+            aria-selected="true"
+            aria-controls="session-panel"
+            data-view="session"
           >
             Session
           </button>
         </li>
-        <li>
-          <button type="button" class="tab" data-view="site">Site</button>
-        </li>
-        <li>
+        <li role="presentation">
           <button
             type="button"
-            id="history-tab"
             class="tab"
+            id="site-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="site-panel"
+            data-view="site"
+          >
+            Site
+          </button>
+        </li>
+        <li role="presentation">
+          <button
+            type="button"
+            class="tab"
+            id="history-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="history-panel"
             data-view="history"
           >
             History
           </button>
         </li>
-        <li>
-          <button type="button" class="tab" data-view="statistics">
+        <li role="presentation">
+          <button
+            type="button"
+            class="tab"
+            id="statistics-tab"
+            role="tab"
+            aria-selected="false"
+            aria-controls="statistics-panel"
+            data-view="statistics"
+          >
             Statistics
           </button>
         </li>
       </ul>
     </nav>
-    <main id="main">
+
+    <main class="main" id="main">
       <section
-        class="session"
-        aria-labelledby="session-heading"
+        class="screen"
+        id="session-panel"
+        role="tabpanel"
+        aria-labelledby="session-tab"
         data-screen="session"
       >
-        <div id="session-setup">
-          <h1 id="session-heading" class="section-title">
-            Start a study session
-          </h1>
-          <p class="quote">Choose a goal and make time for it.</p>
-          <form id="setup-form" class="session-data">
-            <div class="input-div session-title">
-              <label for="session-setup-title" class="input-label"
-                >Session title</label
-              >
+        <div class="session-view" id="session-setup">
+          <h1 class="section-title">Start a study session</h1>
+          <p class="helper-text">Choose a goal and make time for it.</p>
+
+          <form class="setup-form" id="setup-form">
+            <div class="field">
+              <label class="field-label" for="session-setup-title">
+                Session title
+              </label>
               <input
+                class="text-input"
                 type="text"
                 id="session-setup-title"
                 name="session-setup-title"
                 required
-                maxlength="51"
+                maxlength="50"
                 dir="auto"
+                autocomplete="off"
+                aria-describedby="session-title-help"
               />
-              <p class="helper-text">A short name helps you find it later.</p>
+              <p class="helper-text" id="session-title-help">
+                A short name helps you find it later.
+              </p>
             </div>
-            <div class="input-div session-duration">
-              <label for="session-setup-duration" class="input-label"
-                >Duration (minutes)</label
-              >
+
+            <div class="field">
+              <label class="field-label" for="session-setup-duration">
+                Duration (minutes)
+              </label>
               <input
+                class="text-input"
                 type="number"
                 id="session-setup-duration"
                 name="session-setup-duration"
                 required
-                min="1"
+                min="5"
                 max="180"
+                step="1"
+                inputmode="numeric"
+                aria-describedby="session-duration-help"
               />
-              <p class="helper-text">5&#45;180 minutes • Whole numbers only</p>
-            </div>
-            <div class="session-setting">
-              <span class="mask-icon icon-study-logo" aria-hidden="true"></span>
-              <p>
-                <span class="website-value">3</span> websites selected for
-                blocking
+              <p class="helper-text" id="session-duration-help">
+                5–180 minutes • Whole numbers only
               </p>
             </div>
+
             <div class="session-setting">
-              <i class="fa-regular fa-bell-slash"></i>
+              <span
+                class="session-setting-icon mask-icon icon-study-logo"
+                aria-hidden="true"
+              ></span>
+              <p>
+                <span class="session-setting-value" id="website-count">0</span>
+                <span id="website-word">websites</span> selected for blocking
+              </p>
+            </div>
+
+            <div class="session-setting">
+              <span class="session-setting-icon" aria-hidden="true">
+                <i class="fa-regular fa-bell-slash"></i>
+              </span>
               <p>
                 Website notification blocking is
-                <span class="notification-value">on</span>
+                <span class="session-setting-value" id="notification-state"
+                  >off</span
+                >
               </p>
             </div>
-            <button type="submit" id="submit" class="submit-session-data">
+
+            <button
+              type="submit"
+              class="btn btn-primary start-session-btn"
+              id="start-session-btn"
+            >
               Start session
             </button>
           </form>
         </div>
 
-        <div id="session-active" hidden>
-          <div class="on-session-heading">
-            <p class="status" id="status">active</p>
-            <h1 class="session-title-data" id="session-title-data" dir="auto">
+        <div class="session-view" id="session-active" hidden>
+          <div class="session-heading">
+            <p class="status-badge" id="status" role="status">Active</p>
+            <h1 class="session-title" id="session-title-data" dir="auto">
               Session title
             </h1>
-            <!-- <p class="session-duration-data" id="session-duration-data">
-              Planned duration: <span>45</span> minutes
-            </p> -->
           </div>
+
           <div class="timer" id="timer">
-            <p class="timer-heading">Time remaining</p>
-            <h2 class="remaining-time-data" id="remaining-time-data">00:00</h2>
-            <p>
+            <p class="timer-label">Time remaining</p>
+            <p class="remaining-time" id="remaining-time-data">00:00</p>
+            <p class="planned-time">
               of
-              <span class="planned-time-data" id="session-duration-data"
+              <span class="planned-time-value" id="session-duration-data"
                 >00:00</span
               >
             </p>
           </div>
-          <div class="session-counters">
-            <div class="counter study-time">
-              <p>study-time</p>
-              <p id="study-time">00:00</p>
+
+          <dl class="session-counters">
+            <div class="counter">
+              <dt class="counter-label">Study time</dt>
+              <dd class="counter-value" id="study-time">00:00</dd>
             </div>
-            <!-- <div class="separator"></div> -->
-            <div class="counter pauses">
-              <p>pauses</p>
-              <p id="pause-count">0</p>
+            <div class="counter">
+              <dt class="counter-label">Pauses</dt>
+              <dd class="counter-value" id="pause-count">0</dd>
             </div>
-            <!-- <div class="separator"></div> -->
-            <div class="counter attempts">
-              <p>attempts</p>
-              <p id="attempts-count">0</p>
+            <div class="counter">
+              <dt class="counter-label">Attempts</dt>
+              <dd class="counter-value" id="attempts-count">0</dd>
             </div>
-          </div>
-          <div class="controllers">
-            <button type="button" class="pause-btn" id="pause-btn">
+          </dl>
+
+          <div class="session-controls">
+            <button type="button" class="btn btn-primary" id="pause-btn">
               Pause session
             </button>
-            <button class="resume-btn" id="resume-btn" hidden>
+            <button type="button" class="btn btn-primary" id="resume-btn" hidden>
               Resume session
             </button>
-            <button class="end-btn" id="end-btn">End early</button>
+            <button
+              type="button"
+              class="btn btn-outline"
+              id="end-btn"
+              aria-haspopup="dialog"
+            >
+              End early
+            </button>
           </div>
-          <div class="blocking-status blocking-active" id="blocking-active">
-            <span class="mask-icon icon-study-logo" aria-hidden="true"></span>
-            <p>Website and notification blocking is active.</p>
-          </div>
-          <div
-            class="blocking-status blocking-paused"
-            id="blocking-paused"
-            hidden
-          >
-            <span class="mask-icon icon-info" aria-hidden="true"></span>
-            <p>Blocking is suspended while paused.</p>
-          </div>
-        </div>
 
-        <div id="end-early" class="end-early" hidden>
-          <div class="container">
-            <span class="mask-icon icon-info"></span>
-            <h2>End this session early?</h2>
-            <p>
-              Your recorded time will be saved. Website and notification
-              blocking will stop.
-            </p>
-            <p>Canceling keeps the session in its current state.</p>
-            <div class="controllers">
-              <button type="button" class="cancel-btn" id="cancel-btn">
-                Cancel
-              </button>
-              <button type="button" class="confirm-btn" id="confirm-btn">
-                End session
-              </button>
+          <div aria-live="polite">
+            <div class="blocking-status" id="blocking-active">
+              <span
+                class="blocking-status-icon mask-icon icon-study-logo"
+                aria-hidden="true"
+              ></span>
+              <p id="blocking-active-text">Website blocking is active.</p>
+            </div>
+            <div
+              class="blocking-status blocking-status-paused"
+              id="blocking-paused"
+              hidden
+            >
+              <span
+                class="blocking-status-icon mask-icon icon-info"
+                aria-hidden="true"
+              ></span>
+              <p>Blocking is suspended while paused.</p>
             </div>
           </div>
         </div>
       </section>
 
       <section
-        class="site"
-        aria-labelledby="site-heading"
+        class="screen"
+        id="site-panel"
+        role="tabpanel"
+        aria-labelledby="site-tab"
         data-screen="site"
         hidden
       >
-        <h1 id="site-heading" class="section-title">Blocked websites</h1>
-        <p class="helper-text">Choose what stays out of your study time.</p>
-        <form class="site-form" id="site-form">
-          <div class="form-content">
-            <input
-              type="text"
-              id="site-input"
-              name="domain-input"
-              placeholder="instagram.com"
-              pattern="^(https?://)?(www\.)?([a-zA-Z0-9\-]+\.)+[a-zA-Z]{2,}(/.*)?$"
-              autocomplete="off"
-              spellcheck="false"
-              required
-            />
-            <button type="submit" class="add-site-btn">Add</button>
-          </div>
+        <h1 class="section-title">Blocked websites</h1>
+        <p class="helper-text" id="site-help">
+          Choose what stays out of your study time.
+        </p>
+
+        <form class="inline-form" id="site-form">
+          <label class="visually-hidden" for="site-input">
+            Website to block
+          </label>
+          <input
+            class="text-input site-input"
+            type="text"
+            id="site-input"
+            name="domain-input"
+            placeholder="instagram.com"
+            pattern="^(https?://)?(www\.)?([a-zA-Z0-9\-]+\.)+[a-zA-Z]{2,}(/.*)?$"
+            autocomplete="off"
+            spellcheck="false"
+            required
+            aria-describedby="site-help"
+          />
+          <button type="submit" class="btn btn-primary add-site-btn">
+            Add<span class="visually-hidden"> website</span>
+          </button>
         </form>
-        <!-- <p class="helper-text">New websites are selected for blocking.</p> -->
-        <ul class="site-list" id="site-list">
-          <!-- <li class="domain">
-            <div>
-              <i class="fa-solid fa-globe"></i>
-              <p class="domain-text" id="domain-text">youtube.com</p>
-            </div>
-            <div>
-              <button
-                type="button"
-                class="toggle-btn"
-                role="switch"
-                aria-checked="false"
-                aria-label="active website blocking"
-              >
-                <span class="off" aria-hidden="true"></span>
-              </button>
-              <button
-                type="button"
-                class="remove-domain"
-                aria-label="remove website domain"
-              >
-                <i class="fa-solid fa-trash" aria-hidden="true"></i>
-              </button>
-            </div>
-          </li> -->
-        </ul>
-        <div class="empty-link-list">
-          <span class="mask-icon icon-globe" aria-hidden="true"></span>
-          <h2 class="empty-text">Your block list is empty</h2>
+
+        <ul class="site-list" id="site-list" aria-label="Blocked websites"></ul>
+        <div class="empty-state">
+          <span
+            class="empty-state-icon mask-icon icon-globe"
+            aria-hidden="true"
+          ></span>
+          <h2 class="empty-state-title">Your block list is empty</h2>
           <p class="helper-text">
             Add a website above to block it during study sessions.
           </p>
         </div>
       </section>
 
-      <section class="history" data-screen="history" id="history" hidden>
-        <div
-          class="history-list-screen"
-          id="history-screen"
-          aria-labelledby="history-heading"
-        >
-          <h1 id="history-heading" class="section-title">Session history</h1>
+      <section
+        class="screen"
+        id="history-panel"
+        role="tabpanel"
+        aria-labelledby="history-tab"
+        data-screen="history"
+        hidden
+      >
+        <div class="history-view" id="history-screen">
+          <h1 class="section-title">Session history</h1>
           <p class="helper-text">
             Your completed and early-ended study sessions.
           </p>
-          <ul class="history-list" id="history-list">
-            <!-- <li class="summary">
-            <div class="history-session-title">
-              <span class="mask-icon icon-calendar" aria-hidden="true"></span>
-              <p dir="auto">
-                Database revision
-              </p>
-              <p class="history-date helper-text">September 29, 2026</p>
-            </div>
-            <div>
-              <p class="history-study-time">22 min</p>
-              <p class="history-ending-status">Ended early</p>
-              <button type="button" title="summary" class="summary-btn">
-                View summary
-              </button>
-            </div>
-          </li> -->
-          </ul>
+
+          <ul class="history-list" id="history-list" aria-label="Saved sessions"></ul>
           <div class="empty-history">
-            <div class="icon-container">
+            <div class="empty-history-icon">
               <span class="mask-icon icon-calendar" aria-hidden="true"></span>
             </div>
             <h2 class="empty-history-title">No saved sessions yet</h2>
-            <p class="empty-history-description">
+            <p class="helper-text">
               Your sessions will appear here after you complete them or end them
               early.
             </p>
             <button
               type="button"
-              class="empty-history-btn"
+              class="btn btn-primary empty-history-btn"
               id="empty-history-btn"
             >
               Start a session
             </button>
           </div>
+
           <div class="note">
-            <span class="mask-icon icon-info" aria-hidden="true"></span>
+            <span class="note-icon mask-icon icon-info" aria-hidden="true"></span>
             <p>Your current session appears here after it ends.</p>
           </div>
         </div>
 
-        <div
-          class="summary-screen"
-          id="summary-screen"
-          aria-labelledby="summary-title"
-          hidden
-        >
+        <div class="history-view" id="summary-screen" hidden>
           <div class="summary-header">
-            <h1 id="summary-title" class="section-title">Session summary</h1>
-            <p class="summary-session-status" id="summary-session-status">
+            <h1 class="section-title">Session summary</h1>
+            <p class="summary-status" id="summary-session-status">
               Session status
             </p>
           </div>
 
-          <div class="summary-title">
-            <h2
-              class="summary-session-title"
-              id="summary-session-title"
-              dir="auto"
-            >
-              Session Title
+          <div>
+            <h2 class="summary-session-title" id="summary-session-title" dir="auto">
+              Session title
             </h2>
-            <p class="session-date helper-text" id="session-date">
-              month 00, 0000
-            </p>
+            <p class="helper-text" id="session-date">month 00, 0000</p>
           </div>
 
-          <div class="metric-container">
+          <dl class="metric-grid">
             <div class="metric">
-              <p class="helper-text">Recorded study time</p>
-              <p class="summary-study-time" id="summary-study-time">00 min</p>
+              <dt class="helper-text metric-label">Recorded study time</dt>
+              <dd class="metric-value" id="summary-study-time">00 min</dd>
             </div>
             <div class="metric">
-              <p class="helper-text">Planned duration</p>
-              <p class="summary-planned-duration" id="summary-duration">
-                00 min
-              </p>
+              <dt class="helper-text metric-label">Planned duration</dt>
+              <dd class="metric-value" id="summary-duration">00 min</dd>
             </div>
             <div class="metric">
-              <p class="helper-text">Blocked attempts</p>
-              <p class="summary-attempts" id="summary-attempts">0</p>
+              <dt class="helper-text metric-label">Blocked attempts</dt>
+              <dd class="metric-value" id="summary-attempts">0</dd>
             </div>
             <div class="metric">
-              <p class="helper-text">Pauses</p>
-              <p class="summary-pauses" id="summary-pauses">0</p>
+              <dt class="helper-text metric-label">Pauses</dt>
+              <dd class="metric-value" id="summary-pauses">0</dd>
             </div>
-          </div>
+          </dl>
 
-          <div class="start-end-time">
-            <div class="start">
-              <p class="helper-text">Started</p>
-              <p class="start-time" id="start-time">9:00 AM</p>
+          <dl class="start-end-time">
+            <div class="time-item">
+              <dt class="helper-text time-label">Started</dt>
+              <dd class="time-value" id="start-time">9:00 AM</dd>
             </div>
-            <div class="end">
-              <p class="helper-text">Ended</p>
-              <p class="end-time" id="end-time">9:50 AM</p>
+            <div class="time-item">
+              <dt class="helper-text time-label">Ended</dt>
+              <dd class="time-value" id="end-time">9:50 AM</dd>
             </div>
-          </div>
+          </dl>
 
           <p class="helper-text">Recorded study time excludes pauses.</p>
 
           <div class="note">
-            <i class="fa-solid fa-check"></i>
-            <p>You completed your planned session.</p>
+            <i class="note-icon fa-solid fa-check" aria-hidden="true"></i>
+            <p id="summary-note-text">You completed your planned session.</p>
+          </div>
+
+          <div
+            class="suggestion"
+            id="suggestion"
+            role="region"
+            aria-labelledby="suggestion-title"
+            hidden
+          >
+            <h2 class="suggestion-title" id="suggestion-title">
+              Try a shorter session
+            </h2>
+            <p class="suggestion-text">
+              Your last 3 sessions were planned for 40 minutes or more, and each
+              ended early with less than 80% of the time studied. A 25-minute
+              session may be easier to finish.
+            </p>
+            <div class="suggestion-controls">
+              <button
+                type="button"
+                class="btn btn-primary suggestion-btn"
+                id="suggestion-apply"
+              >
+                Use 25 minutes
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline suggestion-btn"
+                id="suggestion-dismiss"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
 
           <div class="summary-controls">
             <button
               type="button"
-              class="summary-new-session"
+              class="btn btn-primary summary-btn-large"
               id="summary-new-session"
             >
               New session
             </button>
             <button
               type="button"
-              class="summary-view-history"
+              class="btn btn-outline summary-btn-large"
               id="summary-view-history"
             >
               View history
@@ -389,94 +435,217 @@
         </div>
       </section>
 
-      <section class="statistics" data-screen="statistics" hidden></section>
+      <section
+        class="screen"
+        id="statistics-panel"
+        role="tabpanel"
+        aria-labelledby="statistics-tab"
+        data-screen="statistics"
+        hidden
+      >
+        <h1 class="visually-hidden">Statistics</h1>
+
+        <div class="period-picker" role="group" aria-label="Period">
+          <button type="button" class="period-btn" data-period="today" aria-pressed="false">
+            Today
+          </button>
+          <button type="button" class="period-btn" data-period="week" aria-pressed="true">
+            Last 7 days
+          </button>
+          <button type="button" class="period-btn" data-period="month" aria-pressed="false">
+            Last 30 days
+          </button>
+        </div>
+        <p class="stats-range" id="stats-range" aria-live="polite"></p>
+
+        <dl class="metric-grid stats-grid">
+          <div class="metric">
+            <dt class="metric-label stats-label">Finished sessions</dt>
+            <dd class="stats-value" id="stats-finished">0</dd>
+          </div>
+          <div class="metric">
+            <dt class="metric-label stats-label">Completion rate</dt>
+            <dd class="stats-value" id="stats-rate">—</dd>
+          </div>
+          <div class="metric">
+            <dt class="metric-label stats-label">Recorded study time</dt>
+            <dd class="stats-value" id="stats-study-time">0 min</dd>
+          </div>
+          <div class="metric">
+            <dt class="metric-label stats-label">Observed blocked attempts</dt>
+            <dd class="stats-value" id="stats-attempts">0</dd>
+          </div>
+        </dl>
+
+        <div class="stats-details" id="stats-details" hidden>
+          <div class="stats-pills">
+            <p class="stats-pill" id="stats-completed">Completed: 0</p>
+            <p class="stats-pill stats-pill-early" id="stats-early">Ended early: 0</p>
+          </div>
+
+          <figure class="stats-card chart" id="stats-chart">
+            <figcaption class="stats-card-title">
+              Recorded study time per day (min)
+            </figcaption>
+            <div class="chart-bars" id="chart-bars"></div>
+            <p class="chart-tooltip" id="chart-tooltip" aria-hidden="true" hidden></p>
+            <div class="visually-hidden">
+              <table>
+                <caption>Recorded study time per day</caption>
+                <thead>
+                  <tr><th scope="col">Day</th><th scope="col">Study time</th></tr>
+                </thead>
+                <tbody id="chart-table"></tbody>
+              </table>
+            </div>
+          </figure>
+
+          <section class="stats-card" aria-labelledby="stats-sites-title">
+            <h2 class="stats-card-title" id="stats-sites-title">
+              Observed attempts by website
+            </h2>
+            <ul class="stats-sites" id="stats-sites"></ul>
+            <p class="helper-text" id="stats-no-attempts" hidden>
+              No blocked attempts in this period.
+            </p>
+          </section>
+
+          <p class="stats-note">
+            <span class="stats-note-icon mask-icon icon-info" aria-hidden="true"></span>
+            Observed attempts do not measure actual attention.
+          </p>
+        </div>
+
+        <div class="stats-empty" id="stats-empty" hidden>
+          <span class="stats-empty-icon mask-icon icon-statistics-empty" aria-hidden="true"></span>
+          <h2 class="stats-empty-title">No data for this period</h2>
+          <p class="helper-text">
+            Choose another period or finish a session to see your statistics.
+          </p>
+        </div>
+      </section>
 
       <section
-        class="settings"
+        class="screen"
         aria-labelledby="settings-heading"
         data-screen="settings"
         hidden
       >
-        <button type="button" class="back">
+        <button type="button" class="back-btn">
           <i class="fa-solid fa-arrow-left-long" aria-hidden="true"></i>
-          <p>Back</p>
+          <span>Back</span>
         </button>
-        <h1 id="settings-heading" class="section-title">Notifications</h1>
+        <h1 class="section-title" id="settings-heading">Notifications</h1>
+
         <div class="toggle-notification">
-          <div>
-            <p class="toggle-title">Block website notifications</p>
-            <p class="notification-status">Notification blocking is off</p>
+          <div class="toggle-notification-text">
+            <p class="toggle-title" id="notification-toggle-label">
+              Block website notifications
+            </p>
+            <p class="notification-status" id="notification-status">
+              Notification blocking is off
+            </p>
           </div>
           <button
             type="button"
-            class="notification-toggle-btn"
+            class="switch switch-large"
+            id="notification-toggle"
             role="switch"
             aria-checked="false"
-            aria-label="Block website notifications"
+            aria-labelledby="notification-toggle-label"
+            aria-describedby="notification-status"
           >
-            <span class="off" aria-hidden="true"></span>
+            <span class="switch-thumb" aria-hidden="true"></span>
           </button>
         </div>
-        <form class="notification-form">
-          <div class="form-title">
-            <label for="allowed-website" class="notification-label"
-              >Allowed websites</label
-            >
-            <p class="helper-text">
+
+        <p class="note note-warning" id="notifications-unsupported" hidden>
+          This browser does not let extensions control website notifications,
+          so this feature is only available in Chrome, Edge, Brave and Opera.
+        </p>
+
+        <form class="notification-form" id="exception-form">
+          <div>
+            <label class="notification-label" for="allowed-website">
+              Allowed websites
+            </label>
+            <p class="helper-text" id="allowed-website-help">
               These sites keep their existing notification permissions.
             </p>
           </div>
-          <div class="input-div">
+          <div class="inline-form">
             <input
+              class="text-input allowed-input"
               type="text"
               name="allowed-website"
               id="allowed-website"
+              autocomplete="off"
+              spellcheck="false"
               required
+              aria-describedby="allowed-website-help"
             />
-            <button type="submit">Add</button>
+            <button
+              type="submit"
+              class="btn btn-primary allowed-add-btn"
+              id="exception-submit"
+            >
+              Add<span class="visually-hidden"> allowed website</span>
+            </button>
           </div>
         </form>
-        <ul class="allowed-websites">
-          <!-- <li>
-            <div>
-              <span class="mask-icon icon-globe" aria-hidden="true"></span>
-              <p>mail.google.com</p>
-            </div>
-            <button
-              type="button"
-              class="remove-exception"
-              title="remove exception"
-            >
-              <i class="fa-solid fa-trash" aria-hidden="true"></i>
-            </button>
-          </li> -->
-        </ul>
-        <p class="note">Exception changes apply during active sessions.</p>
-        <p class="helper-text info">
+
+        <ul
+          class="allowed-websites"
+          id="exception-list"
+          aria-label="Allowed websites"
+        ></ul>
+
+        <p class="note note-highlight">
+          Exception changes apply during active sessions.
+        </p>
+        <p class="helper-text settings-info">
           Previous notification settings return when you pause or end a session.
           Blocking resumes when you resume.
         </p>
       </section>
-      <div
-        class="notification"
-        id="notification"
-        hidden
-        role="alert"
-        aria-live="assertive"
-      >
-        <span class="mask-icon icon-info"></span>
-        <p id="notification-text">
-          Can not start two sessions at the exact time.
-        </p>
+
+      <div class="notification" id="notification" role="alert" hidden>
+        <span class="notification-icon mask-icon icon-info" aria-hidden="true"></span>
+        <p id="notification-text"></p>
       </div>
     </main>
 
-    <footer>
+    <dialog
+      class="end-dialog"
+      id="end-early"
+      aria-labelledby="end-early-title"
+      aria-describedby="end-early-description"
+    >
+      <h2 class="end-dialog-title" id="end-early-title">
+        End this session early?
+      </h2>
+      <div class="end-dialog-text" id="end-early-description">
+        <p>
+          Your recorded time will be saved. Website and notification blocking
+          will stop.
+        </p>
+        <p>Canceling keeps the session in its current state.</p>
+      </div>
+      <div class="end-dialog-controls">
+        <button type="button" class="btn btn-outline" id="cancel-btn">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-danger" id="confirm-btn">
+          End session
+        </button>
+      </div>
+    </dialog>
+
+    <footer class="footer">
       <span class="mask-icon icon-laptop" aria-hidden="true"></span>
       <p>Your data stays on this device.</p>
     </footer>
 
     <script type="module" src="js/popup.js"></script>
-    <script type="module" src="js/site.js"></script>
   </body>
 </html>

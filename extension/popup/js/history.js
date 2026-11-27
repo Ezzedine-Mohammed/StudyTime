@@ -1,12 +1,19 @@
-import { navigate } from "./navigation.js";
-import { sessionData } from "./session.js";
-import { getAllSessions } from "./sessionRepository.js";
+import { navigate, onScreenShow } from "./navigation.js";
+import { hasRunningSession } from "./sessionService.js";
+import { getAllSessions, getSession } from "../../shared/sessionRepository.js";
 import { notification } from "./notification-banner.js";
+import { formatClock } from "./format.js";
+import {
+  findSuggestion,
+  applySuggestion,
+  dismissSuggestion,
+} from "./suggestion.js";
 
-// DOM elements
+const sessionTab = document.getElementById("session-tab");
 const historyTab = document.getElementById("history-tab");
 const historyScreen = document.getElementById("history-screen");
 const summaryScreen = document.getElementById("summary-screen");
+const historyList = document.getElementById("history-list");
 
 const summaryStatus = document.getElementById("summary-session-status");
 const summaryTitle = document.getElementById("summary-session-title");
@@ -17,123 +24,152 @@ const summaryAttempts = document.getElementById("summary-attempts");
 const summaryPauses = document.getElementById("summary-pauses");
 const summaryStart = document.getElementById("start-time");
 const summaryEnd = document.getElementById("end-time");
+const summaryNote = document.getElementById("summary-note-text");
+const suggestionCard = document.getElementById("suggestion");
 
-const sessionTab = document.getElementById("session-tab");
+let currentSuggestion = null;
 
-const ulList = document.getElementById("history-list");
+function formatDate(timestamp) {
+  return new Date(timestamp).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
-// Finished session
-export function timesUp(session) {
-  displaySummaryData(session);
-  navigate(historyTab);
+function formatTime(timestamp) {
+  return new Date(timestamp).toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function formatStudyTime(session) {
+  const studiedMs = session.duration * 60 * 1000 - session.remainingMs;
+  return `${formatClock(Math.floor(studiedMs / 1000), true)} min`;
+}
+
+function showHistoryList() {
+  historyScreen.hidden = false;
+  summaryScreen.hidden = true;
 }
 
 export function displaySummaryData(session) {
   summaryStatus.textContent = session.status;
   summaryTitle.textContent = session.title;
-  summaryDate.textContent = new Date(session.end).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-  const activeStudy = Math.floor(
-    (session.duration * 60 * 1000 - session.remainingMs) / 1000,
-  );
-  const activeMinutes = Math.floor(activeStudy / 60);
-  const activeSeconds = activeStudy % 60;
-  summaryStudyTime.textContent = `${String(activeMinutes).padStart(2, "0")}:${String(activeSeconds).padStart(2, "0")} min`;
-  summaryDuration.textContent = session.duration + " min";
+  summaryDate.textContent = formatDate(session.end);
+  summaryStudyTime.textContent = formatStudyTime(session);
+  summaryDuration.textContent = `${session.duration} min`;
   summaryAttempts.textContent = session.attempts;
   summaryPauses.textContent = session.pauseCount;
-  const timeOptions = { hour: "2-digit", minute: "2-digit", hour12: true };
-  summaryStart.textContent = new Date(session.start).toLocaleTimeString(
-    "en-US",
-    timeOptions,
-  );
-  summaryEnd.textContent = new Date(session.end).toLocaleTimeString(
-    "en-US",
-    timeOptions,
-  );
+  summaryStart.textContent = formatTime(session.start);
+  summaryEnd.textContent = formatTime(session.end);
+  summaryNote.textContent =
+    session.status === "Completed"
+      ? "You completed your planned session."
+      : "You ended this session before the planned time.";
+
+  suggestionCard.hidden = true;
   historyScreen.hidden = true;
   summaryScreen.hidden = false;
 }
 
-export function newSession() {
-  navigate(sessionTab);
-  historyScreen.hidden = false;
-  summaryScreen.hidden = true;
+// Summary + suggestion, right after a session ends
+export async function showFinishedSession(session) {
+  await navigate(historyTab);
+  displaySummaryData(session);
 
-  if (sessionData.status === "active" || sessionData.status === "paused") {
-    notification("Can not start two sessions at the exact time.");
-    return;
+  try {
+    currentSuggestion = await findSuggestion();
+    suggestionCard.hidden = !currentSuggestion;
+  } catch (error) {
+    console.error("Could not check for a suggestion:", error);
+  }
+}
+
+export async function answerSuggestion(button) {
+  if (!currentSuggestion) return;
+
+  try {
+    if (button.id === "suggestion-apply") {
+      await applySuggestion(currentSuggestion);
+      notification("Your next session will be set to 25 minutes.", "success");
+    } else {
+      await dismissSuggestion(currentSuggestion);
+    }
+  } catch (error) {
+    notification("Could not save your answer.");
+    console.error("Could not save the suggestion answer:", error);
   }
 
-  document.getElementById("session-setup").hidden = false;
-  document.getElementById("session-active").hidden = true;
+  currentSuggestion = null;
+  suggestionCard.hidden = true;
+}
+
+export async function openSummary(button) {
+  try {
+    const session = await getSession(Number(button.dataset.sessionId));
+    if (!session) throw new Error("Session not found.");
+
+    displaySummaryData(session);
+  } catch (error) {
+    notification("Could not open this session.");
+    console.error("Could not open the session summary:", error);
+  }
+}
+
+export function goToNewSession() {
+  navigate(sessionTab);
+
+  if (hasRunningSession()) {
+    notification("A session is already running.");
+  }
 }
 
 export function viewHistory() {
   navigate(historyTab);
-  historyScreen.hidden = false;
-  summaryScreen.hidden = true;
 }
 
-export function emptyHistory() {
-  navigate(sessionTab);
+function createHistoryItem(session) {
+  const li = document.createElement("li");
+  li.className = "history-item";
 
-  if (sessionData.status === "active" || sessionData.status === "paused") {
-    notification("Can not start two sessions at the exact time.");
-    return;
-  }
+  li.innerHTML = `
+    <div class="history-item-main">
+      <span class="mask-icon icon-calendar" aria-hidden="true"></span>
+      <p class="history-item-title" dir="auto"></p>
+      <p class="history-date helper-text"></p>
+    </div>
+    <div class="history-item-side">
+      <p class="history-study-time"></p>
+      <p class="history-ending-status"></p>
+      <button type="button" class="summary-btn">View summary</button>
+    </div>
+  `;
 
-  historyScreen.hidden = false;
-  summaryScreen.hidden = true;
+  li.querySelector(".history-item-title").textContent = session.title;
+  li.querySelector(".history-date").textContent = formatDate(session.end);
+  li.querySelector(".history-study-time").textContent =
+    formatStudyTime(session);
+
+  const status = li.querySelector(".history-ending-status");
+  status.textContent = session.status;
+  status.classList.toggle("is-completed", session.status === "Completed");
+
+  const summaryBtn = li.querySelector(".summary-btn");
+  summaryBtn.dataset.sessionId = session.id;
+  summaryBtn.setAttribute("aria-label", `View summary of ${session.title}`);
+
+  return li;
 }
 
 export async function displaySessions() {
   const sessions = await getAllSessions();
-  ulList.innerHTML = "";
-  sessions.forEach((session) => {
-    const dateFormat = new Date(session.end).toLocaleDateString("en-US", {
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-    });
-
-    const activeStudy = Math.floor(
-      (session.duration * 60 * 1000 - session.remainingMs) / 1000,
-    );
-
-    const activeMinutes = Math.floor(activeStudy / 60);
-    const activeSeconds = activeStudy % 60;
-
-    const li = document.createElement("li");
-    li.className = "summary";
-
-    li.innerHTML = `
-    <div class="history-session-title">
-      <span class="mask-icon icon-calendar" aria-hidden="true"></span>
-      <p dir="auto"></p>
-      <p class="history-date helper-text">${dateFormat}</p>
-    </div>
-    <div>
-      <p class="history-study-time">
-        ${String(activeMinutes).padStart(2, "0")}:${String(activeSeconds).padStart(2, "0")} min
-      </p>
-      <p class="history-ending-status"></p>
-      <button type="button" title="summary" class="summary-btn">
-        View summary
-      </button>
-    </div>
-    `;
-
-    li.querySelector(".history-session-title > p").textContent = session.title;
-
-    li.querySelector(".history-ending-status").textContent = session.status;
-
-    // Keep the same dataset key used by your current listener
-    li.querySelector(".summary-btn").dataset.sessionid = session.id;
-
-    ulList.append(li);
-  });
+  historyList.replaceChildren(...sessions.map(createHistoryItem));
 }
+
+onScreenShow("history", async () => {
+  showHistoryList();
+  await displaySessions();
+});

@@ -3,10 +3,11 @@ const notificationText = document.getElementById("notification-text");
 
 let hideTime = null;
 
-export function notification(text) {
+// type: "error" (red) or "success" (green)
+export function notification(text, type = "error") {
   clearTimeout(hideTime);
   notificationText.textContent = text;
-
+  notificationEle.classList.toggle("is-success", type === "success");
   notificationEle.hidden = false;
 
   hideTime = setTimeout(() => {

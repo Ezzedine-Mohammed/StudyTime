@@ -3,9 +3,45 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Document</title>
+    <title>Blocked during your study session · StudyTime</title>
+    <link rel="stylesheet" href="css/blocked.css" />
   </head>
   <body>
-    <h1>blocked website</h1>
+    <main class="card">
+      <img
+        class="logo"
+        src="../assets/logo/header-logo.svg"
+        alt="StudyTime"
+        width="150"
+        height="42"
+      />
+
+      <div>
+        <h1 class="title">
+          <span id="blocked-name">This website</span> is blocked
+        </h1>
+        <p class="domain" id="blocked-domain" hidden></p>
+      </div>
+
+      <p class="text">
+        It is restricted during your current study session.
+      </p>
+
+      <div class="session-box" id="session-box" hidden>
+        <p class="session-label">Current session</p>
+        <p class="session-title" id="session-title" dir="auto"></p>
+        <p class="remaining">
+          <span id="remaining-time">0:00</span> remaining
+        </p>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="back-btn">
+          Go back
+        </button>
+      </div>
+    </main>
+
+    <script type="module" src="js/blocked.js"></script>
   </body>
 </html>

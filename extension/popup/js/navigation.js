@@ -1,50 +1,56 @@
-import { displaySessions } from "./history.js";
-import { displaySiteList } from "./site.js";
-
-// dom elements
 const main = document.getElementById("main");
+const sessionTab = document.getElementById("session-tab");
 
-// Navigation
+const screenLoaders = {};
+let previousTab = null;
+
+// Runs `loader` each time the screen opens
+export function onScreenShow(screenName, loader) {
+  screenLoaders[screenName] = loader;
+}
+
 export async function navigate(tab) {
-  // Find the destination screen
   const destination = tab.dataset.view;
   const nextScreen = document.querySelector(`[data-screen="${destination}"]`);
 
   if (!nextScreen) return;
 
-  // Find the active tab and its screen
   const activeTab = document.querySelector(".tab.active");
 
   if (activeTab) {
-    const currentView = activeTab.dataset.view;
-    const currentScreen = document.querySelector(
-      `[data-screen="${currentView}"]`,
-    );
+    if (destination === "settings" && activeTab !== tab) {
+      previousTab = activeTab;
+    }
 
     activeTab.classList.remove("active");
 
-    if (currentScreen) {
-      currentScreen.hidden = true;
-    }
+    const currentScreen = document.querySelector(
+      `[data-screen="${activeTab.dataset.view}"]`,
+    );
+    if (currentScreen) currentScreen.hidden = true;
   }
 
-  // Activate the destination tab and show its screen
   tab.classList.add("active");
   nextScreen.hidden = false;
 
-  if (nextScreen.dataset.screen === "history") {
+  document.querySelectorAll('[role="tab"]').forEach((navTab) => {
+    navTab.setAttribute("aria-selected", String(navTab === tab));
+  });
+
+  const loader = screenLoaders[destination];
+
+  if (loader) {
     try {
-      await displaySessions();
+      await loader();
     } catch (error) {
-      console.error("Could not start the session:", error);
-    }
-  } else if (nextScreen.dataset.screen === "site") {
-    try {
-      await displaySiteList();
-    } catch (error) {
-      console.error("Could not display site domains", error);
+      console.error(`Could not load the ${destination} screen:`, error);
     }
   }
 
   main.scrollTo({ top: 0 });
+}
+
+// To the tab open before settings
+export function goBack() {
+  return navigate(previousTab ?? sessionTab);
 }

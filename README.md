@@ -1,24 +1,37 @@
 # StudyTime
 
-Browser extension for managing study sessions and reducing distractions.
+Browser extension that helps students stay focused during study sessions.
 
-> **Status:** Under development. The popup interface is being built; extension functionality is not yet implemented.
+## Features
 
-## Planned Features
+- Study sessions (5–180 minutes) with pause, resume and early end
+- Sessions keep running when the popup is closed and end on time by themselves
+- Closing the browser pauses the session; it is restored as paused on the next start
+- Website blocking (sites and their subdomains) during active sessions, with a page explaining the block
+- Blocked access attempts recorded per session
+- Website notification blocking with exceptions (Chromium-based browsers only)
+- Session history and a summary for every finished session
+- Statistics for today, the last 7 days or the last 30 days
+- A shorter-session suggestion after several long sessions ended early
+- All data stays on the device
 
-- Study sessions with a timer and pause/resume controls
-- User-defined distracting website blocklist
-- Session summaries and basic study statistics
+## Supported browsers
 
-## Project Structure
+- Chrome, Edge, Brave, Opera: all features
+- Firefox: all features except notification blocking (Firefox does not let extensions change notification settings)
 
-- `extension/` — browser extension files, including the popup UI, assets, and manifest
-- `.stylelintrc.json` — Stylelint configuration
-- `package.json` — development tooling and scripts
+## Load the extension
 
-## Current Development Stage
+**Chromium browsers:** open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and select the `extension` folder.
 
-The popup UI is a work in progress. The `extension/manifest.json` file has not been configured yet, so the extension is **not ready to load into a browser**.
+**Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `extension/manifest.json`.
+
+## Project structure
+
+- `extension/background/` — session logic, alarms, website and notification blocking
+- `extension/popup/` — popup interface and the blocked-site page
+- `extension/shared/` — IndexedDB access and permission helpers used by both
+- `extension/utils/` — browser API and messaging helpers
 
 ## License
 

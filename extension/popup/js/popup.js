@@ -1,197 +1,136 @@
-import "./db.js";
-import { navigate } from "./navigation.js";
-import { sessionData } from "./session.js";
-import { starterTimer, pauseTimer, resumeTimer, confirmEnd } from "./timer.js";
+import { navigate, goBack, onScreenShow } from "./navigation.js";
+import { startSession } from "./sessionService.js";
 import {
-  newSession,
+  showActiveScreen,
+  restoreSession,
+  pauseTimer,
+  resumeTimer,
+  openEndDialog,
+  closeEndDialog,
+  confirmEnd,
+} from "./timer.js";
+import {
+  goToNewSession,
   viewHistory,
-  emptyHistory,
-  displaySummaryData,
+  openSummary,
+  answerSuggestion,
 } from "./history.js";
-import { addSession, getSession } from "./sessionRepository.js";
-import { toggleSite, removeSite } from "./site.js";
+import { toggleSite, removeSite, grantSiteAccess } from "./site.js";
+import { toggleNotificationBlocking, removeException } from "./settings.js";
+import { refreshSetupDetails } from "./setup.js";
+import { selectPeriod } from "./statistics.js";
+import { notification } from "./notification-banner.js";
 
-// variables
-let isStartingSession = false;
+const MAX_TITLE_LENGTH = 50;
 
-// DOM elements
 const setupForm = document.getElementById("setup-form");
 const inputTitle = document.getElementById("session-setup-title");
-const submitBtns = [...document.querySelectorAll("[type='submit']")];
+const startBtn = document.getElementById("start-session-btn");
 
-const activeSessionTitle = document.getElementById("session-title-data");
-const activeSessionDuration = document.getElementById("session-duration-data");
-const remainingTimeEle = document.getElementById("remaining-time-data");
+let isStartingSession = false;
 
-const endEarlyScreen = document.getElementById("end-early");
-
-// Navigate to the active session screen
-function sessionSubScreen() {
-  // assign session data to session sub screen
-  activeSessionTitle.textContent = sessionData.title;
-  activeSessionDuration.textContent = sessionData.duration + ":00";
-  remainingTimeEle.textContent = sessionData.duration + ":00";
-  starterTimer(sessionData["duration"]);
-
-  // hide session setup div and unhide session active
-  const sessionSetup = document.getElementById("session-setup");
-  sessionSetup.hidden = true;
-  const activeSessionScreen = document.getElementById("session-active");
-  activeSessionScreen.hidden = false;
-}
-
-// Event listeners
-// Validate the session title on input
 inputTitle.addEventListener("input", () => {
-  if (inputTitle.value === "") {
+  const title = inputTitle.value;
+
+  if (title === "") {
     inputTitle.setCustomValidity("Session title cannot be empty.");
-    inputTitle.reportValidity();
-  } else if (inputTitle.value.trim() === "") {
+  } else if (title.trim() === "") {
+    inputTitle.setCustomValidity("Session title cannot contain only spaces.");
+  } else if (title.length > MAX_TITLE_LENGTH) {
     inputTitle.setCustomValidity(
-      "The session title cannot contain only spaces.",
+      `Session title max length is ${MAX_TITLE_LENGTH}.`,
     );
-    inputTitle.reportValidity();
-  } else if (inputTitle.value.length > 50) {
-    inputTitle.setCustomValidity("Session title max length is 50.");
-    inputTitle.reportValidity();
   } else {
     inputTitle.setCustomValidity("");
+    return;
   }
+
+  inputTitle.reportValidity();
 });
 
-// enable, disable submit btns
-function submitButtonsControl(disabled) {
-  submitBtns.forEach((button) => {
-    button.disabled = disabled;
-  });
-}
+setupForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
 
-// Submit the session setup form
-setupForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-
-  // Prevent repeated submissions while saving
   if (isStartingSession) return;
-
   isStartingSession = true;
+  startBtn.disabled = true;
 
   try {
-    submitButtonsControl(true);
-
-    // Read the form values
     const title = setupForm.elements["session-setup-title"].value.trim();
-
     const duration = setupForm.elements["session-setup-duration"].valueAsNumber;
 
-    // Prepare the new session data
-    sessionData.title = title;
-    sessionData.duration = duration;
-    sessionData.start = Date.now();
-    sessionData.end = null;
-    sessionData.status = "active";
-    sessionData.remainingMs = duration * 60 * 1000;
-    sessionData.progressPercent = 0;
-    sessionData.pauseCount = 0;
-    sessionData.attempts = 0;
-
-    // Let IndexedDB generate a new ID
-    delete sessionData.id;
-
-    // Save the session and keep its generated ID
-    const sessionId = await addSession(sessionData);
-    sessionData.id = sessionId;
-
-    // Start the timer and display the active session
-    sessionSubScreen();
+    showActiveScreen(await startSession(title, duration));
   } catch (error) {
+    notification(error.message);
     console.error("Could not start the session:", error);
   } finally {
     isStartingSession = false;
-    submitButtonsControl(false);
+    startBtn.disabled = false;
   }
 });
 
-// Navigation and session controls
-document.addEventListener("click", async (event) => {
-  // navigate listener
-  const tab = event.target.closest(".tab");
-  if (tab) {
-    await navigate(tab);
-  }
+// [selector, action(clickedElement)]
+const clickActions = [
+  [".tab", navigate],
+  [".back-btn", goBack],
 
-  // pause session listener
-  const pause = event.target.closest("#pause-btn");
-  if (pause) {
-    pauseTimer();
-  }
+  ["#pause-btn", pauseTimer],
+  ["#resume-btn", resumeTimer],
+  ["#end-btn", openEndDialog],
+  ["#cancel-btn", closeEndDialog],
+  ["#confirm-btn", confirmEnd],
 
-  // resume session listener
-  const resume = event.target.closest("#resume-btn");
-  if (resume) {
-    resumeTimer();
-  }
+  ["#summary-new-session", goToNewSession],
+  ["#empty-history-btn", goToNewSession],
+  ["#summary-view-history", viewHistory],
+  [".summary-btn", openSummary],
+  [".suggestion-btn", answerSuggestion],
 
-  // summary new session
-  const summaryNewSessionBtn = event.target.closest("#summary-new-session");
-  if (summaryNewSessionBtn) {
-    newSession();
-  }
-  // summary view history
-  const summaryViewHistory = event.target.closest("#summary-view-history");
-  if (summaryViewHistory) {
-    viewHistory();
-  }
-  // summary view history
-  const historyNewSessionBtn = event.target.closest("#empty-history-btn");
-  if (historyNewSessionBtn) {
-    emptyHistory();
-  }
+  [".site-toggle-btn", toggleSite],
+  [".remove-domain", removeSite],
+  [".grant-access-btn", grantSiteAccess],
 
-  // open end
-  const endEarly = event.target.closest("#end-btn");
-  if (endEarly) {
-    endEarlyScreen.hidden = false;
-  }
+  [".period-btn", selectPeriod],
 
-  // end early cancel
-  const cancelBtn = event.target.closest("#cancel-btn");
-  if (cancelBtn) {
-    cancel();
-  }
+  ["#notification-toggle", toggleNotificationBlocking],
+  [".remove-exception", removeException],
+];
 
-  // confirm end early
-  const confirm = event.target.closest("#confirm-btn");
-  if (confirm) {
-    confirmEnd();
-  }
+document.addEventListener("click", (event) => {
+  for (const [selector, action] of clickActions) {
+    const element = event.target.closest(selector);
 
-  // View summary
-  const viewSummary = event.target.closest(".summary-btn");
-  if (viewSummary) {
-    const id = Number(viewSummary.dataset.sessionid);
-    const session = await getSession(id);
-    try {
-      displaySummaryData(session);
-    } catch (error) {
-      console.error("Session ended, but saving failed:", error);
+    if (element) {
+      action(element);
+      return;
     }
   }
-
-  // toggle site btn
-  const siteToggleBtn = event.target.closest(".toggle-btn");
-  if (siteToggleBtn) {
-    await toggleSite(siteToggleBtn);
-  }
-
-  // remove site
-  const removeBtn = event.target.closest(".remove-domain");
-  if (removeBtn) {
-    await removeSite(removeBtn);
-  }
-
-  return;
 });
 
-function cancel() {
-  endEarlyScreen.hidden = true;
-}
+// Arrow keys between tabs
+const tabList = document.querySelector('[role="tablist"]');
+const navTabs = [...tabList.querySelectorAll('[role="tab"]')];
+
+tabList.addEventListener("keydown", (event) => {
+  const index = navTabs.indexOf(event.target);
+  if (index === -1) return;
+
+  const targets = {
+    ArrowRight: index + 1,
+    ArrowLeft: index - 1,
+    Home: 0,
+    End: navTabs.length - 1,
+  };
+
+  if (!(event.key in targets)) return;
+  event.preventDefault();
+
+  const nextTab = navTabs[(targets[event.key] + navTabs.length) % navTabs.length];
+  nextTab.focus();
+  navigate(nextTab);
+});
+
+onScreenShow("session", refreshSetupDetails);
+
+refreshSetupDetails();
+restoreSession();

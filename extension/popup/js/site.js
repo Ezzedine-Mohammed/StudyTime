@@ -1,145 +1,151 @@
 import { notification } from "./notification-banner.js";
+import { onScreenShow } from "./navigation.js";
+import { sendToBackground } from "../../utils/messaging.js";
+import { getSites } from "../../shared/siteRepository.js";
 import {
-  addSiteToBlockedSites,
-  getDomains,
-  removeSiteDB,
-  toggleSelect,
-} from "./sessionRepository.js";
+  hasSitePermission,
+  requestSitePermission,
+  validateAndExtractDomain,
+} from "../../shared/permission.js";
 
-import { api } from "../../utils/browser-api.js";
-import { formatOriginPattern } from "./permission.js";
-
-// variables
-let isSubmitting = false;
-let knownDomains = new Set();
-
-// user messages for each reason returned from addSiteToBlockedSites
-const addSiteMessages = {
-  permission_denied: "Permission is required to block this website.",
-  already_exists: "This website is already in your block list.",
-};
-
-// dom elements
 const siteForm = document.getElementById("site-form");
 const siteList = document.getElementById("site-list");
 
-//
+let knownDomains = new Set();
+let isSubmitting = false;
 
-//check the domain is valid or not, and format the domain for saving in database
-export function validateAndExtractDomain(input) {
-  const raw = input.trim().toLowerCase();
-  if (!raw) return null;
+function createSiteItem(site, hasAccess) {
+  const li = document.createElement("li");
+  li.className = "domain";
 
-  try {
-    const urlString = /^https?:\/\//.test(raw) ? raw : `https://${raw}`;
-    const parsedUrl = new URL(urlString);
+  li.innerHTML = `
+    <div class="domain-info">
+      <i class="fa-solid fa-globe domain-icon" aria-hidden="true"></i>
+      <p class="domain-text"></p>
+    </div>
+    <div class="domain-actions">
+      <button type="button" class="grant-access-btn" hidden>Allow access</button>
+      <button type="button" class="switch site-toggle-btn" role="switch">
+        <span class="switch-thumb" aria-hidden="true"></span>
+      </button>
+      <button type="button" class="remove-domain">
+        <i class="fa-solid fa-trash" aria-hidden="true"></i>
+      </button>
+    </div>
+  `;
 
-    const hostname = parsedUrl.hostname.replace(/^www\./, "");
+  li.querySelector(".domain-text").textContent = site.domain;
 
-    const domainRegex = /^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
+  const grantBtn = li.querySelector(".grant-access-btn");
+  grantBtn.hidden = hasAccess;
+  grantBtn.dataset.domain = site.domain;
+  grantBtn.setAttribute(
+    "aria-label",
+    `Allow access to ${site.domain} so it can be blocked`,
+  );
 
-    return domainRegex.test(hostname) ? hostname : null;
-  } catch {
-    return null;
-  }
-}
+  const toggleBtn = li.querySelector(".site-toggle-btn");
+  toggleBtn.dataset.domain = site.domain;
+  toggleBtn.setAttribute("aria-checked", String(site.isSelected));
+  toggleBtn.setAttribute("aria-label", `Block ${site.domain} during sessions`);
 
-export async function toggleSite(btn) {
-  const domain = btn.dataset.domain;
-  try {
-    const isSelected = await toggleSelect(domain);
-    btn.classList.toggle("off", !isSelected);
-    btn.setAttribute("aria-checked", String(isSelected));
-  } catch (error) {
-    console.error(`error occurred while toggling the site select ${error}`);
-  }
+  const removeBtn = li.querySelector(".remove-domain");
+  removeBtn.dataset.domain = site.domain;
+  removeBtn.setAttribute("aria-label", `Remove ${site.domain}`);
+
+  return li;
 }
 
 export async function displaySiteList() {
   try {
-    const domains = await getDomains();
-    siteList.innerHTML = "";
-    domains.forEach((domain) => {
-      siteList.innerHTML += `
-      <li class="domain">
-            <div>
-              <i class="fa-solid fa-globe"></i>
-              <p class="domain-text">${domain.domain}</p>
-            </div>
-            <div>
-              <button
-                type="button"
-                class="toggle-btn ${domain.isSelected ? "" : "off"}"
-                role="switch"
-                aria-checked="${String(domain.isSelected)}"
-                aria-label="active website blocking"
-                data-domain = "${domain.domain}"
-              >
-                <span class="" aria-hidden="true"></span>
-              </button>
-              <button
-                type="button"
-                class="remove-domain"
-                aria-label="remove website domain"
-                data-domain = "${domain.domain}"
-              >
-                <i class="fa-solid fa-trash trash-icon" aria-hidden="true"></i>
-              </button>
-            </div>
-          </li>
-        `;
-    });
+    const sites = await getSites();
+    const access = await Promise.all(
+      sites.map((site) => hasSitePermission(site.domain)),
+    );
+
+    knownDomains = new Set(sites.map((site) => site.domain));
+    siteList.replaceChildren(
+      ...sites.map((site, index) => createSiteItem(site, access[index])),
+    );
   } catch (error) {
-    notification("error occurred while displaying the domains");
-    console.error(`error occurred while displaying the domains: ${error}`);
+    notification("Could not load your blocked websites.");
+    console.error("Could not display the domains:", error);
   }
 }
 
-export async function removeSite(removeBtn) {
-  const domain = removeBtn.dataset.domain;
-
+export async function toggleSite(button) {
   try {
-    const removed = await removeSiteDB(domain);
-
-    if (!removed) {
-      throw new Error("error while trying to remove site from site.js");
-    }
+    const isSelected = await sendToBackground("TOGGLE_SITE", {
+      domain: button.dataset.domain,
+    });
+    button.setAttribute("aria-checked", String(isSelected));
   } catch (error) {
-    console.error(`caught error in site.js ${error}`);
-  } finally {
-    await displaySiteList();
+    notification("Could not update this website.");
+    console.error("Could not toggle the site:", error);
   }
 }
 
-siteForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
+export async function removeSite(button) {
+  try {
+    await sendToBackground("REMOVE_SITE", { domain: button.dataset.domain });
+  } catch (error) {
+    notification("Could not remove this website.");
+    console.error("Could not remove the site:", error);
+  }
 
+  await displaySiteList();
+}
+
+// Site saved but permission later removed
+export async function grantSiteAccess(button) {
+  const granted = await requestSitePermission(button.dataset.domain);
+
+  if (!granted) notification("Access was not granted.");
+  await displaySiteList();
+}
+
+// Saved only once permission is granted; the popup may close meanwhile
+siteForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
   if (isSubmitting) return;
 
-  const domainInput = siteForm.elements["domain-input"].value;
-
-  const domain = validateAndExtractDomain(domainInput);
+  const domain = validateAndExtractDomain(
+    siteForm.elements["domain-input"].value,
+  );
 
   if (!domain) {
-    notification("Please enter a valid url.");
+    notification("Please enter a valid website, for example youtube.com.");
+    return;
+  }
+
+  if (knownDomains.has(domain)) {
+    notification("This website is already in your block list.");
     return;
   }
 
   isSubmitting = true;
 
-  try {
-    const saved = await addSiteToBlockedSites(domain);
+  sendToBackground("SITE_PENDING", { domain }).catch((error) =>
+    console.error("Could not mark the site as pending:", error),
+  );
 
-    if (saved.added) {
-      await displaySiteList();
+  try {
+    const granted = await requestSitePermission(domain);
+
+    if (granted) {
+      await sendToBackground("SITE_CONFIRM", { domain });
+      siteForm.reset();
     } else {
-      notification(addSiteMessages[saved.reason] ?? "Could not add the website.");
+      await sendToBackground("SITE_CANCEL", { domain });
+      notification("Permission is required to block this website.");
     }
   } catch (error) {
     notification("Could not add the website.");
-    console.error("An error occurred:", error);
+    console.error("Could not add the website:", error);
   } finally {
     isSubmitting = false;
-    siteForm.reset();
+    await displaySiteList();
   }
 });
+
+onScreenShow("site", displaySiteList);
